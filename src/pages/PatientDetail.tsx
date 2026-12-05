@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
-  Activity, Baby, ClipboardPlus, FileText, Paperclip, PlusCircle, FileDown, Lock, StickyNote,
+  Activity, Baby, ClipboardPlus, FileText, Paperclip, PlusCircle, FileDown, Lock, Pencil, StickyNote,
 } from 'lucide-react'
 import { useStore } from '../hooks/useStore'
 import { pepStore } from '../core/store'
@@ -139,6 +139,9 @@ export default function PatientDetail() {
         </Button>
         <Button onClick={() => setCopyModal(true)}>
           <FileDown className="w-4 h-4" /> Emitir cópia
+        </Button>
+        <Button onClick={() => nav(`/pacientes/${id}/editar`)}>
+          <Pencil className="w-4 h-4" /> Editar paciente
         </Button>
       </div>
 

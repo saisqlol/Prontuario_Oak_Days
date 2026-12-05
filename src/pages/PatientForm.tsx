@@ -102,6 +102,16 @@ export default function PatientForm() {
           <Field label="Data de nascimento" required error={errors.birthDate}>
             <Input type="date" value={legal.birthDate} onChange={setL('birthDate')} />
           </Field>
+          <Field label="Sexo">
+            <select
+              className="w-full min-h-[44px] px-3 rounded-lg border border-line bg-white text-[15px]"
+              value={legal.sex}
+              onChange={(e) => setLegal((l) => ({ ...l, sex: e.target.value as 'feminino' | 'masculino' }))}
+            >
+              <option value="feminino">Feminino</option>
+              <option value="masculino">Masculino</option>
+            </select>
+          </Field>
           <Field label="CPF" error={errors.cpf}>
             <Input value={formatCpf(legal.cpf)} onChange={(e) => setLegal((l) => ({ ...l, cpf: e.target.value.replace(/\D/g, '').slice(0, 11) }))} inputMode="numeric" />
           </Field>

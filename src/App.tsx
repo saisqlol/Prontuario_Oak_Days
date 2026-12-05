@@ -146,9 +146,6 @@ function Shell() {
             )}
             <span className="font-bold">Oak Days</span>
           </div>
-          <div className="hidden md:block">
-            <ModeSwitch value={snap.mode} onChange={handleModeChange} />
-          </div>
           <ModeBadge mode={snap.mode} />
           <GlobalSearch />
           <div className="ml-auto flex items-center gap-2">

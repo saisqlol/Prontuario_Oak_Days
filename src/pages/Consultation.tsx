@@ -3,15 +3,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Lock, Save } from 'lucide-react'
+import { Save } from 'lucide-react'
 import { useStore } from '../hooks/useStore'
 import { pepStore } from '../core/store'
 import type { EncounterBody, EncounterType, GeneralVitalSigns } from '../types'
 import { computeImc } from '../clinical/calculators'
 import { ENCOUNTER_TYPE_LABELS, PRESENTATION_LABELS, EDEMA_LABELS, MF_LABELS } from '../clinical/catalogs'
-import { CID_GERAL, REVIEW_OF_SYSTEMS, PHYSICAL_EXAM_SECTIONS_GERAL } from '../clinical/catalogsGeral'
+import { CID_GERAL, PHYSICAL_EXAM_SECTIONS_GERAL } from '../clinical/catalogsGeral'
 import { markDraftDirty, markDraftClean } from '../lib/draft'
-import { Button, Card, EmptyState, Field, Input, Section, Select, TextArea, AlertBanner } from '../components/ui'
+import { Button, Card, EmptyState, Field, Input, Modal, Section, Select, TextArea, AlertBanner } from '../components/ui'
 import { PatientHeader } from '../components/PatientHeader'
 
 const GO_TYPES: EncounterType[] = ['gineco', 'pre_natal', 'puerperio', 'climaterio']
@@ -41,6 +41,7 @@ export default function Consultation() {
   const [diagnosisDesc, setDiagnosisDesc] = useState('')
   const [encId, setEncId] = useState<string | null>(existing?.id ?? null)
   const [savedAt, setSavedAt] = useState<Date | null>(null)
+  const [confirmFinalize, setConfirmFinalize] = useState(false)
 
   const bodyRef = useRef(body)
   bodyRef.current = body
@@ -107,11 +108,6 @@ export default function Consultation() {
     setDiagnosisDesc('')
   }
 
-  function toggleReviewSystem(system: string) {
-    const cur = body.reviewOfSystems ?? []
-    patch({ reviewOfSystems: cur.includes(system) ? cur.filter((s) => s !== system) : [...cur, system] })
-  }
-
   function toggleProblem(p: string) {
     const cur = body.problemList ?? []
     patch({ problemList: cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p] })
@@ -156,7 +152,6 @@ export default function Consultation() {
           setDiagnosisCid={setDiagnosisCid}
           setDiagnosisDesc={setDiagnosisDesc}
           addDiagnosis={addDiagnosis}
-          toggleReviewSystem={toggleReviewSystem}
           toggleProblem={toggleProblem}
           patientId={patient.id}
         />
@@ -180,10 +175,28 @@ export default function Consultation() {
 
       <div className="flex gap-3 justify-end pb-8">
         <Button onClick={() => nav(`/pacientes/${id}`)}>Voltar</Button>
-        <Button variant="primary" onClick={finalize}>
-          <Lock className="w-4 h-4" /> Finalizar e lacrar (imutável)
+        <Button variant="primary" onClick={() => setConfirmFinalize(true)}>
+          Finalizar e salvar
         </Button>
       </div>
+
+      <Modal
+        open={confirmFinalize}
+        title="Finalizar e salvar"
+        onClose={() => setConfirmFinalize(false)}
+        footer={
+          <>
+            <Button onClick={() => setConfirmFinalize(false)}>Não, desejo editar mais coisas</Button>
+            <Button variant="primary" onClick={finalize}>Sim, fechar nova consulta</Button>
+          </>
+        }
+      >
+        <p className="text-[14px] text-ink-700">
+          Ao finalizar, este registro fica <strong>imutável</strong>: depois só é possível fazer{' '}
+          <strong>erratas/adendos</strong> (o original nunca é apagado).
+        </p>
+        <p className="text-[14px] text-ink-700 mt-2">Deseja continuar assim ou fazer alterações antes de salvar?</p>
+      </Modal>
     </div>
   )
 }
@@ -202,7 +215,6 @@ function GeralSoap(props: {
   setDiagnosisCid: (v: string) => void
   setDiagnosisDesc: (v: string) => void
   addDiagnosis: (d?: boolean) => void
-  toggleReviewSystem: (s: string) => void
   toggleProblem: (p: string) => void
   patientId: string
 }) {
@@ -238,24 +250,9 @@ function GeralSoap(props: {
           <Field label="Queixa principal (QP)">
             <Input value={body.chiefComplaint ?? ''} onChange={(e) => patch({ chiefComplaint: e.target.value })} placeholder="Ex.: cefaleia, tosse, dor abdominal" />
           </Field>
-          <Field label="História da moléstia atual (HMA)">
+          <Field label="História da doença atual (HDA)">
             <TextArea value={body.hpi ?? ''} onChange={(e) => patch({ hpi: e.target.value })} />
           </Field>
-          <div>
-            <span className="block text-[12.5px] font-medium text-ink-700 mb-1">Revisão de sistemas (opcional)</span>
-            <div className="flex flex-wrap gap-2">
-              {REVIEW_OF_SYSTEMS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className={`px-3 py-1.5 rounded-lg border text-[13px] ${(body.reviewOfSystems ?? []).includes(s) ? 'bg-clinic-100 text-clinic-600 border-clinic-600/30' : 'bg-white text-ink-700 border-line'}`}
-                  onClick={() => props.toggleReviewSystem(s)}
-                >
-                  {s}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </Section>
 
@@ -401,7 +398,7 @@ function GoForm(props: {
           <Field label="Queixa principal (QP)">
             <Input value={body.chiefComplaint ?? ''} onChange={(e) => patch({ chiefComplaint: e.target.value })} placeholder="Ex.: sangramento, dor pélvica, retorno de rotina" />
           </Field>
-          <Field label="História da moléstia atual (HMA)">
+          <Field label="História da doença atual (HDA)">
             <TextArea value={body.hpi ?? ''} onChange={(e) => patch({ hpi: e.target.value })} />
           </Field>
           <Field label="História ginecológica/obstétrica e antecedentes">
