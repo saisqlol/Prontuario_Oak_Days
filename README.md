@@ -60,6 +60,29 @@ solicitação de exame. Dados fictícios, sem valor clínico.
 Para "instalar como app" (PWA), publique o `dist/` em HTTPS (ex.: Cloudflare Pages); manifest e service
 worker já estão prontos.
 
+## Executável desktop (Electron)
+
+O mesmo app pode ser embrulhado como aplicativo desktop (Windows x64 e Linux). A interface é a mesma; os
+dados (IndexedDB) ficam no perfil do usuário do sistema, sem mudança no núcleo.
+
+```bash
+npm run dist:linux   # gera AppImage + .deb (Ubuntu/Debian) em release/
+npm run dist:win     # gera instalador NSIS (.exe) em release/ (cross-build via wine)
+npm run dist         # gera o instalador da plataforma atual
+```
+
+Para rodar o Electron em desenvolvimento (com hot-reload do Vite):
+
+```bash
+npm run dev                                              # terminal 1 — Vite em :5173
+ELECTRON_START_URL=http://localhost:5173 npm run electron # terminal 2 — janela Electron
+```
+
+Notas:
+- O instalador Windows é **não assinado** (sem certificado de assinatura de código) — o Windows/SmartScreen
+  pode exibir um aviso. Para assinar, configure `CSC_LINK`/`CSC_KEY_PASSWORD` no electron-builder.
+- As fontes (Plus Jakarta Sans + Inter) são empacotadas localmente — o executável funciona 100% offline.
+
 ---
 
 ## Arquitetura (resumo)

@@ -1,0 +1,34 @@
+# Configuração do electron-builder (Prontuário Oak Days)
+appId: br.com.oakdays.prontuario
+productName: Prontuário Oak Days
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - electron/**
+  - package.json
+asar: true
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.ico
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Prontuario-Oak-Days-Setup-${version}-${arch}.${ext}
+
+linux:
+  target:
+    - AppImage
+    - deb
+  icon: build/icon.png
+  category: Utility
+  maintainer: Oak Days <contato@oakdays.example>
+  synopsis: Prontuário eletrônico local-first (GO + Clínica Geral)
+
+deb:
+  afterInstall: null
