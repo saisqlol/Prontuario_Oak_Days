@@ -29,6 +29,7 @@ export default function Onboarding() {
     setErr('')
     try {
       await pepStore.createMaster(pass, { ...profile, name: profile.name.trim(), crm: profile.crm.trim() })
+      await pepStore.setIsDemo(false)
       nav('/')
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Erro ao criar chave-mestra')
@@ -43,6 +44,7 @@ export default function Onboarding() {
     try {
       await pepStore.createMaster(DEMO_PASSPHRASE, DEMO_PROFILE)
       await seedDemoData(pepStore)
+      await pepStore.setIsDemo(true)
       nav('/')
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Erro ao carregar demonstração')

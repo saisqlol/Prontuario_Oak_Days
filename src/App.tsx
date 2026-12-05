@@ -6,7 +6,7 @@ import { Search, Users, Settings2, Lock, HeartPulse, Stethoscope } from 'lucide-
 import { pepStore } from './core/store'
 import type { Mode } from './types'
 import { useStore } from './hooks/useStore'
-import { SyncStatusBadge, Modal, Button } from './components/ui'
+import { SyncStatusBadge, Modal, Button, AlertBanner } from './components/ui'
 import { ModeBadge, ModeSwitch } from './components/ModeSwitch'
 import { markDraftClean } from './lib/draft'
 import Onboarding from './pages/Onboarding'
@@ -91,6 +91,7 @@ function Shell() {
   const location = useLocation()
   const nav = useNavigate()
   const [pendingMode, setPendingMode] = useState<Mode | null>(null)
+  const [exitDemo, setExitDemo] = useState(false)
 
   function handleModeChange(next: Mode) {
     if (next === snap.mode) return
@@ -172,6 +173,17 @@ function Shell() {
           </span>
         </nav>
 
+        {snap.isDemo && (
+          <div className="px-4 md:px-6 pt-3">
+            <AlertBanner tone="warning">
+              <div className="flex flex-wrap items-center gap-3 justify-between">
+                <span><strong>Modo de teste</strong> — dados fictícios, sem valor clínico.</span>
+                <Button variant="secondary" onClick={() => setExitDemo(true)}>Sair do modo de teste</Button>
+              </div>
+            </AlertBanner>
+          </div>
+        )}
+
         <main className="flex-1 px-4 md:px-8 py-6 max-w-6xl w-full mx-auto">
           <Routes>
             <Route path="/" element={<Dashboard />} />
@@ -202,6 +214,22 @@ function Shell() {
           <strong>{pendingMode ? modeName(pendingMode) : ''}</strong>. Se estiver editando algum paciente
           ou fazendo uma consulta e não salvar antes, todo o seu progresso será perdido. Tem certeza que
           deseja fazer essa alteração?
+        </p>
+      </Modal>
+
+      <Modal
+        open={exitDemo}
+        title="Sair do modo de teste"
+        onClose={() => setExitDemo(false)}
+        footer={
+          <>
+            <Button onClick={() => setExitDemo(false)}>Cancelar</Button>
+            <Button variant="danger" onClick={async () => { await pepStore.resetVault(); window.location.reload() }}>Apagar demo e sair</Button>
+          </>
+        }
+      >
+        <p className="text-[14px] text-ink-700">
+          Ao sair, os dados de demonstração serão <strong>apagados deste dispositivo</strong> e você criará um novo cofre com seu perfil real.
         </p>
       </Modal>
     </div>

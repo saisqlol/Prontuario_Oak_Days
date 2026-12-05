@@ -22,16 +22,20 @@ import type { SignProvider, RemoteSignConfig } from '../documents/signature'
 import { generateDocumentPdf } from '../documents/pdf'
 import { buildDocumentText } from '../documents/documentFactory'
 import type { DocumentRenderInput } from '../documents/documentFactory'
+import { generatePatientCopyPdf } from '../documents/patientCopy'
+import type { PatientCopyInput } from '../documents/patientCopy'
 import { randomId, nowIso } from '../lib/utils'
 
 const LOCKER_KEY = 'master'
 const ACTOR_KEY = 'actor-id'
 const MODE_KEY = 'app.mode'
+const DEMO_KEY = 'app.isDemo'
 
 export interface AppSnapshot {
   unlocked: boolean
   lockerExists: boolean
   mode: Mode
+  isDemo: boolean
   profile: DoctorProfile | null
   patients: Patient[]
   episodes: GestationalEpisode[]
@@ -55,6 +59,7 @@ export class PepStore {
   private _unlocked = false
   private _lockerExists = false
   private _mode: Mode = 'go'
+  private _isDemo = false
   private _chainValid = true
   private _syncStatus: SyncStatus = { savedLocal: true, synced: false, pendingCount: 0, note: 'Nuvem a configurar (Supabase)' }
   private listeners = new Set<() => void>()
@@ -68,6 +73,7 @@ export class PepStore {
     await this.events.init()
     this._lockerExists = (await storage.get<LockerRecord>('locker', LOCKER_KEY)) != null
     this._mode = (await storage.get<Mode>('kv', MODE_KEY)) ?? 'go'
+    this._isDemo = (await storage.get<boolean>('kv', DEMO_KEY)) ?? false
     this._syncStatus = await this.sync.status()
     this.notify()
   }
@@ -83,11 +89,26 @@ export class PepStore {
     this.notify()
   }
 
+  async setIsDemo(v: boolean): Promise<void> {
+    this._isDemo = v
+    await storage.put('kv', DEMO_KEY, v)
+    this.notify()
+  }
+
+  async resetVault(): Promise<void> {
+    await storage.clear('events')
+    await storage.clear('audit')
+    await storage.clear('attachments')
+    await storage.clear('kv')
+    await storage.clear('locker')
+  }
+
   get snapshot(): AppSnapshot {
     return {
       unlocked: this._unlocked,
       lockerExists: this._lockerExists,
       mode: this._mode,
+      isDemo: this._isDemo,
       profile: this.projection.profile,
       patients: [...this.projection.patients.values()].sort((a, b) => a.legal.name.localeCompare(b.legal.name)),
       episodes: [...this.projection.episodes.values()],
@@ -431,6 +452,26 @@ export class PepStore {
     this.auditEntries = await this.audit.all()
     this.notify()
     return JSON.stringify(payload, null, 2)
+  }
+
+  async exportPatientCopyPdf(patientId: string): Promise<Uint8Array> {
+    const patient = this.projection.patients.get(patientId)
+    if (!patient) throw new Error('Paciente não encontrada')
+    const profile = this.projection.profile
+    if (!profile) throw new Error('Perfil não configurado')
+    const input: PatientCopyInput = {
+      patient,
+      profile,
+      episodes: [...this.projection.episodes.values()].filter((e) => e.patientId === patientId),
+      encounters: [...this.projection.encounters.values()].filter((e) => e.patientId === patientId),
+      addendums: [...this.projection.addendums.values()].filter((a) => a.patientId === patientId),
+      documents: [...this.projection.documents.values()].filter((d) => d.patientId === patientId),
+      attachments: [...this.projection.attachments.values()].filter((a) => a.patientId === patientId),
+    }
+    await this.audit.record('export.copy', `patient:${patientId}`, await this.actor(), { scope: 'full' })
+    this.auditEntries = await this.audit.all()
+    this.notify()
+    return generatePatientCopyPdf(input)
   }
 
   // ---------- Backup ----------

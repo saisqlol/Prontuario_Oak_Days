@@ -55,14 +55,8 @@ export default function PatientDetail() {
   }
 
   const exportCopy = async () => {
-    const json = await pepStore.exportPatientCopy(patient.id)
-    const blob = new Blob([json], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `copia-prontuario-${patient.legal.name.replace(/\s+/g, '-')}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    const bytes = await pepStore.exportPatientCopyPdf(patient.id)
+    downloadPdf(bytes, `copia-prontuario-${patient.legal.name.replace(/\s+/g, '-')}.pdf`)
     setCopyModal(false)
     showToast('Cópia emitida e registrada na trilha de auditoria')
   }
