@@ -6,9 +6,9 @@ import { Search, Users, Settings2, Lock, HeartPulse, Stethoscope } from 'lucide-
 import { pepStore } from './core/store'
 import type { Mode } from './types'
 import { useStore } from './hooks/useStore'
-import { SyncStatusBadge } from './components/ui'
+import { SyncStatusBadge, Modal, Button } from './components/ui'
 import { ModeBadge, ModeSwitch } from './components/ModeSwitch'
-import { isDraftDirty, markDraftClean } from './lib/draft'
+import { markDraftClean } from './lib/draft'
 import Onboarding from './pages/Onboarding'
 import Unlock from './pages/Unlock'
 import Dashboard from './pages/Dashboard'
@@ -89,13 +89,23 @@ function NavLink({ to, icon, label, active }: { to: string; icon: React.ReactNod
 function Shell() {
   const snap = useStore()
   const location = useLocation()
+  const nav = useNavigate()
+  const [pendingMode, setPendingMode] = useState<Mode | null>(null)
 
   function handleModeChange(next: Mode) {
     if (next === snap.mode) return
-    if (isDraftDirty() && !window.confirm('Há alterações não salvas na consulta atual. Descartar e trocar de modo?')) return
-    markDraftClean()
-    void pepStore.setMode(next)
+    setPendingMode(next)
   }
+
+  async function confirmModeChange() {
+    if (!pendingMode) return
+    await pepStore.setMode(pendingMode)
+    markDraftClean()
+    setPendingMode(null)
+    nav('/')
+  }
+
+  const modeName = (m: Mode) => (m === 'geral' ? 'Clínica Geral' : 'Ginecologia & Obstetrícia (GO)')
 
   const isGeral = snap.mode === 'geral'
   const subtitle = isGeral ? 'Clínica Geral' : 'Ginecologia & Obstetrícia'
@@ -175,6 +185,25 @@ function Shell() {
           </Routes>
         </main>
       </div>
+
+      <Modal
+        open={pendingMode !== null}
+        title="Trocar de módulo"
+        onClose={() => setPendingMode(null)}
+        footer={
+          <>
+            <Button onClick={() => setPendingMode(null)}>Não</Button>
+            <Button variant="primary" onClick={confirmModeChange}>Sim</Button>
+          </>
+        }
+      >
+        <p className="text-[14px] text-ink-700">
+          Você está trocando de módulo de <strong>{modeName(snap.mode)}</strong> para{' '}
+          <strong>{pendingMode ? modeName(pendingMode) : ''}</strong>. Se estiver editando algum paciente
+          ou fazendo uma consulta e não salvar antes, todo o seu progresso será perdido. Tem certeza que
+          deseja fazer essa alteração?
+        </p>
+      </Modal>
     </div>
   )
 }
